@@ -9,116 +9,247 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <!-- Header -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo-box">FS</div>
-      <div>
-        <div class="brand-name">FinanceSmart <span>/ LegalSmart</span></div>
-        <div class="brand-sub">Quản trị Khởi kiện &amp; Thi hành án (Nợ cực xấu)</div>
+  <div class="app-shell">
+    <!-- Sidebar Trái -->
+    <aside class="sidebar">
+      <div class="sb-logo" title="FinanceSmart">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round"/>
+        </svg>
       </div>
+      <nav class="sb-nav">
+        <a href="#" class="sb-item" title="Trang chủ">⌂</a>
+        <a href="#" class="sb-item active" title="LegalSmart Dashboard">⊞</a>
+        <a href="#" class="sb-item" title="Báo cáo">◔</a>
+        <a href="#" class="sb-item" title="Vụ kiện">▤</a>
+        <a href="#" class="sb-item" title="Khách hàng">◉</a>
+        <a href="#" class="sb-item" title="Lịch pháp lý">◷</a>
+        <a href="#" class="sb-item" title="Cài đặt">⚙</a>
+      </nav>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrap">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="tb-left">
+          <span class="brand-main">FinanceSmart</span>
+          <span class="brand-sep">/</span>
+          <span class="brand-mod">LegalSmart</span>
+        </div>
+        <div class="tb-right">
+          <div class="search-box">
+            <span class="search-ic">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search" oninput="renderTable()" />
+          </div>
+          <div class="quarter-pill">📅 Q4 2026</div>
+          <button class="btn-icon" onclick="loadAllData()" title="Làm mới dữ liệu">↻</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Sub-header -->
+        <div class="page-head">
+          <div class="ph-left">
+            <h1>LegalSmart</h1>
+            <select class="sub-select" id="stageQuickFilter" onchange="onQuickStageChange(this.value)">
+              <option value="">(Theo dõi Khởi kiện &amp; Thi hành án)</option>
+              <option value="PRE_LITIGATION">1. Tiền tố tụng</option>
+              <option value="FIRST_INSTANCE">2. Sơ thẩm</option>
+              <option value="APPEAL">3. Phúc thẩm</option>
+              <option value="ENFORCEMENT">4. Thi hành án</option>
+              <option value="CLOSED">5. Thu hồi / Đóng</option>
+            </select>
+            <button class="btn-reset" id="btnResetFilter" onclick="resetFilters()" style="display:none;">
+              ✕ Xóa bộ lọc
+            </button>
+          </div>
+          <div class="alert-strip" id="overdueBadge">
+            ⓘ Chiếm ~10.2% Tổng nợ AR | Trọng tâm rủi ro cao (Nợ xấu nhóm 5)
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <section class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-ic ic-blue">▣</span>
+              <span class="kpi-label">Tổng giá trị khởi kiện</span>
+            </div>
+            <div class="kpi-val-row">
+              <span class="kpi-value" id="kpiTotalClaim">0 đ</span>
+              <span class="kpi-trend">+12.4% vs Q3</span>
+            </div>
+            <div class="kpi-sub">10.2% tổng nợ quá hạn</div>
+          </div>
+
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-ic ic-indigo">⚖</span>
+              <span class="kpi-label">Số vụ kiện đang xử lý</span>
+            </div>
+            <div class="kpi-value" id="kpiActiveCount">0 vụ việc</div>
+            <div class="kpi-sub" id="kpiStageBreakdown">0 Sơ thẩm, 0 Phúc thẩm, 0 Thi hành án</div>
+          </div>
+
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-ic ic-navy">🔨</span>
+              <span class="kpi-label">Đang Thi hành án (Enforcement)</span>
+            </div>
+            <div class="kpi-value" id="kpiEnforcement">0 vụ | 0 đ</div>
+            <div class="kpi-sub">Kê biên, thu hồi thực tế</div>
+          </div>
+
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-ic ic-red">⚠</span>
+              <span class="kpi-label">Cảnh báo mốc pháp lý</span>
+            </div>
+            <div class="kpi-value text-dark" id="kpiUrgent">0 sự kiện khẩn cấp</div>
+            <div class="kpi-sub">Hạn nộp án phí, ngày xử sơ thẩm, hạn kháng cáo</div>
+          </div>
+        </section>
+
+        <!-- Middle Grid: Vietnam Map (Left) + 5 Stages Chevron & Readiness Donut (Right) -->
+        <section class="mid-grid">
+          <!-- Left: Vietnam Map / Top Provinces -->
+          <div class="card map-card">
+            <div class="card-head">
+              <div>
+                <h3>Bản đồ phân bổ vụ kiện toàn quốc</h3>
+                <p class="card-sub">Vietnam Case Distribution</p>
+              </div>
+              <div class="toggle-group">
+                <button class="tg-btn active" id="btnViewMap" onclick="switchMapView('map')">🗺 Bản đồ</button>
+                <button class="tg-btn" id="btnViewBar" onclick="switchMapView('bar')">📊 Top Tỉnh thành</button>
+              </div>
+            </div>
+
+            <!-- View 1: SVG Vietnam Map -->
+            <div id="mapViewWrap" class="map-wrap">
+              <svg id="vnMapSvg" viewBox="0 0 380 430" class="vn-svg">
+                <!-- Đường bờ biển & lãnh thổ Việt Nam cách điệu gọn nhẹ -->
+                <path class="vn-land" d="M132,38 L158,30 L176,44 L198,42 L208,60 L196,80 L178,94 L164,108 L156,128 L166,144 L182,162 L198,178 L216,196 L232,218 L244,242 L248,268 L240,294 L224,316 L202,334 L184,352 L176,374 L162,384 L148,370 L142,350 L152,334 L166,318 L184,304 L200,286 L208,262 L206,238 L194,218 L178,198 L162,180 L148,158 L138,134 L134,108 L122,88 L112,68 L118,48 Z" />
+                <!-- Quần đảo Hoàng Sa & Trường Sa -->
+                <g transform="translate(278, 178)">
+                  <rect x="0" y="0" width="12" height="8" fill="#da251d" rx="1"/>
+                  <text x="6" y="6.2" font-size="6" fill="#ff0" text-anchor="middle">★</text>
+                  <circle cx="-6" cy="4" r="1.8" fill="#ef4444"/>
+                  <circle cx="-10" cy="8" r="1.4" fill="#ef4444"/>
+                  <text x="16" y="7" font-size="10" fill="#475569" font-weight="600">Hoàng Sa</text>
+                </g>
+                <g transform="translate(282, 326)">
+                  <rect x="0" y="0" width="12" height="8" fill="#da251d" rx="1"/>
+                  <text x="6" y="6.2" font-size="6" fill="#ff0" text-anchor="middle">★</text>
+                  <circle cx="-6" cy="4" r="1.8" fill="#ef4444"/>
+                  <circle cx="-10" cy="0" r="1.4" fill="#ef4444"/>
+                  <text x="16" y="7" font-size="10" fill="#475569" font-weight="600">Trường Sa</text>
+                </g>
+                <!-- Các điểm nóng dữ liệu sẽ được JS render vào đây -->
+                <g id="vnHotspots"></g>
+              </svg>
+              <div id="mapTooltip" class="map-tooltip" style="display:none;"></div>
+            </div>
+
+            <!-- View 2: Horizontal Bar Chart Top Provinces -->
+            <div id="barViewWrap" class="chart-wrap-bar" style="display:none;">
+              <canvas id="provinceChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Right Column: Stacked 2 Cards -->
+          <div class="right-stack">
+            <!-- Card 1: 5 Litigation Stages Chevron -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Tiến độ 5 Giai đoạn Tố tụng</h3>
+                  <p class="card-sub">5 Litigation Stages (click vào từng bước để lọc)</p>
+                </div>
+                <span class="pill" id="activeStagePill">Tất cả</span>
+              </div>
+              <div class="chevron-row" id="stageChevrons"></div>
+            </div>
+
+            <!-- Card 2: Audit Checklist Donut -->
+            <div class="card">
+              <div class="card-head" style="margin-bottom:6px;">
+                <div>
+                  <h3>Tình trạng Hồ sơ &amp; Chứng từ</h3>
+                  <p class="card-sub">Audit Checklist</p>
+                </div>
+              </div>
+              <div class="donut-grid">
+                <div class="donut-box">
+                  <canvas id="readinessDonut"></canvas>
+                  <div class="donut-center">
+                    <div class="dc-pct" id="donutPct">0%</div>
+                    <div class="dc-lbl">Sẵn sàng</div>
+                  </div>
+                </div>
+                <div class="donut-legend">
+                  <div class="dl-item">
+                    <span class="dot dot-red"></span>
+                    <div>
+                      <strong id="legMissingCount">Thiếu chứng từ: 0 vụ</strong>
+                      <div class="card-sub">Thiếu PO / Đối chiếu công nợ</div>
+                    </div>
+                  </div>
+                  <div class="dl-item">
+                    <span class="dot dot-green"></span>
+                    <div>
+                      <strong id="legReadyCount">Đủ hồ sơ khởi kiện: 0 vụ</strong>
+                      <div class="card-sub">Đạt từ 85% chứng từ bắt buộc</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Row: Weekly Deadlines + High-Priority Table -->
+        <section class="bottom-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>Lịch xét xử &amp; Mốc pháp lý tuần này</h3>
+            </div>
+            <div id="deadlineList" class="deadline-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Danh sách vụ việc trọng điểm</h3>
+                <p class="card-sub">High-Priority Litigation Cases (nhấn vào dòng để mở Hồ sơ 360°)</p>
+              </div>
+              <span class="pill" id="activeProvincePill">Tất cả khu vực</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã vụ việc</th>
+                    <th>Khách hàng</th>
+                    <th class="text-right">Dư nợ kiện</th>
+                    <th>Tòa án thụ lý</th>
+                    <th>Giai đoạn</th>
+                    <th>Tiến độ hồ sơ</th>
+                    <th>Ngày mốc kế tiếp</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody id="casesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
-    <div class="topbar-actions">
-      <span class="badge-alert" id="overdueBadge">Đang tải dữ liệu...</span>
-      <button class="btn-outline" id="btnResetFilter" onclick="resetFilters()" style="display:none;">
-        Xóa bộ lọc
-      </button>
-      <button class="btn-primary" onclick="loadAllData()">Làm mới</button>
-    </div>
-  </header>
+  </div>
 
-  <main class="container">
-    <!-- KPI Row -->
-    <section class="kpi-grid">
-      <div class="card kpi-card">
-        <div class="kpi-label">Tổng giá trị khởi kiện</div>
-        <div class="kpi-value" id="kpiTotalClaim">0 đ</div>
-        <div class="kpi-meta" id="kpiTotalMeta">Gốc + lãi chậm trả</div>
-      </div>
-      <div class="card kpi-card">
-        <div class="kpi-label">Số vụ đang xử lý</div>
-        <div class="kpi-value" id="kpiActiveCount">0 vụ</div>
-        <div class="kpi-meta" id="kpiStageBreakdown">Sơ thẩm • Phúc thẩm • THA</div>
-      </div>
-      <div class="card kpi-card">
-        <div class="kpi-label">Đang Thi hành án</div>
-        <div class="kpi-value" id="kpiEnforcement">0 vụ</div>
-        <div class="kpi-meta" id="kpiEnforcementAmt">0 đ</div>
-      </div>
-      <div class="card kpi-card kpi-danger">
-        <div class="kpi-label">Cảnh báo mốc pháp lý (≤ 14 ngày)</div>
-        <div class="kpi-value" id="kpiUrgent">0 sự kiện</div>
-        <div class="kpi-meta">Hạn án phí, xét xử, kháng cáo</div>
-      </div>
-    </section>
-
-    <!-- Middle Row: Province Distribution + 5 Stages -->
-    <section class="mid-grid">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3>Phân bổ theo Tỉnh / Thành phố</h3>
-            <p class="card-sub">Click vào cột để lọc danh sách vụ kiện theo địa phương</p>
-          </div>
-          <span class="pill" id="activeProvincePill">Tất cả</span>
-        </div>
-        <div class="chart-wrap">
-          <canvas id="provinceChart"></canvas>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3>Tiến độ 5 Giai đoạn Tố tụng</h3>
-            <p class="card-sub">Click vào cột giai đoạn để lọc danh sách</p>
-          </div>
-          <span class="pill" id="activeStagePill">Tất cả</span>
-        </div>
-        <div class="chart-wrap">
-          <canvas id="stageChart"></canvas>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bottom Row: Deadlines + Cases Table -->
-    <section class="bottom-grid">
-      <div class="card">
-        <div class="card-header">
-          <h3>Mốc pháp lý sắp tới</h3>
-        </div>
-        <div id="deadlineList" class="deadline-list"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3>Danh sách vụ việc trọng điểm</h3>
-            <p class="card-sub">Nhấn vào 1 dòng để mở Hồ sơ 360° (Checklist, Timeline, ROI)</p>
-          </div>
-          <input type="text" id="searchInput" class="search-input" placeholder="Tìm mã vụ, khách hàng, tòa..." oninput="renderTable()" />
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Mã vụ</th>
-                <th>Khách hàng</th>
-                <th>Tỉnh / Tòa án</th>
-                <th class="text-right">Dư nợ kiện</th>
-                <th>Giai đoạn</th>
-                <th>Hồ sơ</th>
-                <th>Mốc kế tiếp</th>
-              </tr>
-            </thead>
-            <tbody id="casesTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Slide-over 360° Case Detail -->
+  <!-- Slide-over 360° Drawer -->
   <div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
   <aside id="caseDrawer" class="drawer">
     <div class="drawer-header">
@@ -129,32 +260,23 @@
       </div>
       <button class="btn-close" onclick="closeDrawer()">✕</button>
     </div>
-
     <div class="tabs">
       <button class="tab active" data-tab="checklist" onclick="switchTab('checklist')">Checklist hồ sơ</button>
       <button class="tab" data-tab="timeline" onclick="switchTab('timeline')">Timeline tố tụng</button>
       <button class="tab" data-tab="roi" onclick="switchTab('roi')">Chi phí &amp; ROI</button>
     </div>
-
     <div class="drawer-body">
-      <!-- Tab 1: Checklist -->
       <div id="tab-checklist" class="tab-content active">
         <div class="readiness-box">
-          <div>
-            <div class="kpi-label">Mức độ sẵn sàng hồ sơ</div>
-            <div class="kpi-value" id="dReadiness">0%</div>
-          </div>
+          <div class="kpi-label">Mức độ sẵn sàng hồ sơ</div>
+          <div class="kpi-value" id="dReadiness">0%</div>
           <div id="dMissing" class="missing-text"></div>
         </div>
         <div id="dChecklistContainer"></div>
       </div>
-
-      <!-- Tab 2: Timeline -->
       <div id="tab-timeline" class="tab-content">
         <div id="dTimelineContainer" class="timeline"></div>
       </div>
-
-      <!-- Tab 3: Costs & Recoveries -->
       <div id="tab-roi" class="tab-content">
         <div class="roi-summary">
           <div class="roi-item"><span>Nợ khởi kiện</span><strong id="dClaimAmt">0 đ</strong></div>
