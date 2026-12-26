@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LegalSmart — FinanceSmart</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-box">FS</div>
+      <div>
+        <div class="brand-name">FinanceSmart <span>/ LegalSmart</span></div>
+        <div class="brand-sub">Quản trị Khởi kiện &amp; Thi hành án (Nợ cực xấu)</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge-alert" id="overdueBadge">Đang tải dữ liệu...</span>
+      <button class="btn-outline" id="btnResetFilter" onclick="resetFilters()" style="display:none;">
+        Xóa bộ lọc
+      </button>
+      <button class="btn-primary" onclick="loadAllData()">Làm mới</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Row -->
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-label">Tổng giá trị khởi kiện</div>
+        <div class="kpi-value" id="kpiTotalClaim">0 đ</div>
+        <div class="kpi-meta" id="kpiTotalMeta">Gốc + lãi chậm trả</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Số vụ đang xử lý</div>
+        <div class="kpi-value" id="kpiActiveCount">0 vụ</div>
+        <div class="kpi-meta" id="kpiStageBreakdown">Sơ thẩm • Phúc thẩm • THA</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Đang Thi hành án</div>
+        <div class="kpi-value" id="kpiEnforcement">0 vụ</div>
+        <div class="kpi-meta" id="kpiEnforcementAmt">0 đ</div>
+      </div>
+      <div class="card kpi-card kpi-danger">
+        <div class="kpi-label">Cảnh báo mốc pháp lý (≤ 14 ngày)</div>
+        <div class="kpi-value" id="kpiUrgent">0 sự kiện</div>
+        <div class="kpi-meta">Hạn án phí, xét xử, kháng cáo</div>
+      </div>
+    </section>
+
+    <!-- Middle Row: Province Distribution + 5 Stages -->
+    <section class="mid-grid">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Phân bổ theo Tỉnh / Thành phố</h3>
+            <p class="card-sub">Click vào cột để lọc danh sách vụ kiện theo địa phương</p>
+          </div>
+          <span class="pill" id="activeProvincePill">Tất cả</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="provinceChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Tiến độ 5 Giai đoạn Tố tụng</h3>
+            <p class="card-sub">Click vào cột giai đoạn để lọc danh sách</p>
+          </div>
+          <span class="pill" id="activeStagePill">Tất cả</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="stageChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Row: Deadlines + Cases Table -->
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="card-header">
+          <h3>Mốc pháp lý sắp tới</h3>
+        </div>
+        <div id="deadlineList" class="deadline-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Danh sách vụ việc trọng điểm</h3>
+            <p class="card-sub">Nhấn vào 1 dòng để mở Hồ sơ 360° (Checklist, Timeline, ROI)</p>
+          </div>
+          <input type="text" id="searchInput" class="search-input" placeholder="Tìm mã vụ, khách hàng, tòa..." oninput="renderTable()" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã vụ</th>
+                <th>Khách hàng</th>
+                <th>Tỉnh / Tòa án</th>
+                <th class="text-right">Dư nợ kiện</th>
+                <th>Giai đoạn</th>
+                <th>Hồ sơ</th>
+                <th>Mốc kế tiếp</th>
+              </tr>
+            </thead>
+            <tbody id="casesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-over 360° Case Detail -->
+  <div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
+  <aside id="caseDrawer" class="drawer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-code" id="dCode">LS-2026-001</div>
+        <h2 id="dCustomer">Tên khách hàng</h2>
+        <div class="drawer-sub" id="dCourt">Tòa án thụ lý</div>
+      </div>
+      <button class="btn-close" onclick="closeDrawer()">✕</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="checklist" onclick="switchTab('checklist')">Checklist hồ sơ</button>
+      <button class="tab" data-tab="timeline" onclick="switchTab('timeline')">Timeline tố tụng</button>
+      <button class="tab" data-tab="roi" onclick="switchTab('roi')">Chi phí &amp; ROI</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Tab 1: Checklist -->
+      <div id="tab-checklist" class="tab-content active">
+        <div class="readiness-box">
+          <div>
+            <div class="kpi-label">Mức độ sẵn sàng hồ sơ</div>
+            <div class="kpi-value" id="dReadiness">0%</div>
+          </div>
+          <div id="dMissing" class="missing-text"></div>
+        </div>
+        <div id="dChecklistContainer"></div>
+      </div>
+
+      <!-- Tab 2: Timeline -->
+      <div id="tab-timeline" class="tab-content">
+        <div id="dTimelineContainer" class="timeline"></div>
+      </div>
+
+      <!-- Tab 3: Costs & Recoveries -->
+      <div id="tab-roi" class="tab-content">
+        <div class="roi-summary">
+          <div class="roi-item"><span>Nợ khởi kiện</span><strong id="dClaimAmt">0 đ</strong></div>
+          <div class="roi-item"><span>Tổng chi phí</span><strong class="text-danger" id="dCostAmt">0 đ</strong></div>
+          <div class="roi-item"><span>Đã thu hồi</span><strong class="text-success" id="dRecoveredAmt">0 đ</strong></div>
+        </div>
+        <div id="dRoiList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
