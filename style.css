@@ -121,19 +121,8 @@ body {
 }
 .tg-btn.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
-.map-wrap { position: relative; height: 330px; display: flex; justify-content: center; align-items: center; }
-.vn-svg { height: 100%; width: auto; max-width: 100%; }
-.vn-land { fill: #fefce8; stroke: #cbd5e1; stroke-width: 1.5; }
-.hotspot-group { cursor: pointer; }
-.hotspot-pulse { opacity: 0.25; transition: transform 0.2s; }
-.hotspot-group:hover .hotspot-pulse { opacity: 0.45; }
-.map-tooltip {
-  position: absolute; background: #fff; border: 1px solid #cbd5e1;
-  box-shadow: 0 8px 20px rgba(15,23,42,0.12); border-radius: 10px;
-  padding: 10px 12px; font-size: 12px; pointer-events: none; z-index: 15; min-width: 170px;
-}
-.map-tooltip strong { display: block; font-size: 13px; margin-bottom: 3px; color: #0f172a; }
-.chart-wrap-bar { position: relative; height: 310px; }
+.map-wrap { position: relative; height: 340px; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
+.chart-wrap-bar { position: relative; height: 340px; }
 
 /* 5 Litigation Stages Chevron */
 .chevron-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; }
@@ -169,9 +158,8 @@ body {
 /* Deadlines & Table */
 .deadline-list { display: flex; flex-direction: column; gap: 10px; }
 .deadline-item {
-  border-left: 3px solid #ef4444; background: #fff; border: 1px solid #f1f5f9;
-  border-left-width: 3px; border-left-color: #ef4444;
-  border-radius: 8px; padding: 10px; cursor: pointer;
+  border: 1px solid #f1f5f9; border-left: 3px solid #ef4444;
+  background: #fff; border-radius: 8px; padding: 10px; cursor: pointer;
 }
 .deadline-item:hover { background: #f8fafc; }
 .deadline-date { font-size: 11px; font-weight: 700; color: #dc2626; }
