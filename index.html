@@ -1,15 +1,14 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LegalSmart — FinanceSmart</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -114,7 +113,7 @@
           </div>
         </section>
 
-        <!-- Middle Grid: Vietnam Map (Left) + 5 Stages Chevron & Readiness Donut (Right) -->
+        <!-- Middle Grid: Vietnam Leaflet Map (Left) + 5 Stages Chevron & Readiness Donut (Right) -->
         <section class="mid-grid">
           <!-- Left: Vietnam Map / Top Provinces -->
           <div class="card map-card">
@@ -129,30 +128,9 @@
               </div>
             </div>
 
-            <!-- View 1: SVG Vietnam Map -->
+            <!-- View 1: Leaflet Vietnam Map -->
             <div id="mapViewWrap" class="map-wrap">
-              <svg id="vnMapSvg" viewBox="0 0 380 430" class="vn-svg">
-                <!-- Đường bờ biển & lãnh thổ Việt Nam cách điệu gọn nhẹ -->
-                <path class="vn-land" d="M132,38 L158,30 L176,44 L198,42 L208,60 L196,80 L178,94 L164,108 L156,128 L166,144 L182,162 L198,178 L216,196 L232,218 L244,242 L248,268 L240,294 L224,316 L202,334 L184,352 L176,374 L162,384 L148,370 L142,350 L152,334 L166,318 L184,304 L200,286 L208,262 L206,238 L194,218 L178,198 L162,180 L148,158 L138,134 L134,108 L122,88 L112,68 L118,48 Z" />
-                <!-- Quần đảo Hoàng Sa & Trường Sa -->
-                <g transform="translate(278, 178)">
-                  <rect x="0" y="0" width="12" height="8" fill="#da251d" rx="1"/>
-                  <text x="6" y="6.2" font-size="6" fill="#ff0" text-anchor="middle">★</text>
-                  <circle cx="-6" cy="4" r="1.8" fill="#ef4444"/>
-                  <circle cx="-10" cy="8" r="1.4" fill="#ef4444"/>
-                  <text x="16" y="7" font-size="10" fill="#475569" font-weight="600">Hoàng Sa</text>
-                </g>
-                <g transform="translate(282, 326)">
-                  <rect x="0" y="0" width="12" height="8" fill="#da251d" rx="1"/>
-                  <text x="6" y="6.2" font-size="6" fill="#ff0" text-anchor="middle">★</text>
-                  <circle cx="-6" cy="4" r="1.8" fill="#ef4444"/>
-                  <circle cx="-10" cy="0" r="1.4" fill="#ef4444"/>
-                  <text x="16" y="7" font-size="10" fill="#475569" font-weight="600">Trường Sa</text>
-                </g>
-                <!-- Các điểm nóng dữ liệu sẽ được JS render vào đây -->
-                <g id="vnHotspots"></g>
-              </svg>
-              <div id="mapTooltip" class="map-tooltip" style="display:none;"></div>
+              <div id="vnLeafletMap" style="width:100%; height:100%; border-radius:10px; z-index:1;"></div>
             </div>
 
             <!-- View 2: Horizontal Bar Chart Top Provinces -->
