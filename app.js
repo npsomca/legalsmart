@@ -7,22 +7,24 @@ const STAGES = [
 ];
 const STAGE_MAP = Object.fromEntries(STAGES.map(s => [s.key, s]));
 
-// Tọa độ tương đối các tỉnh/thành trên bản đồ SVG (380x430)
-const PROVINCE_COORDS = {
-  'Hà Nội':          { x: 168, y: 74,  dx: 12, dy: 4 },
-  'Đà Nẵng':         { x: 215, y: 196, dx: 10, dy: 4 },
-  'Đắk Lắk':         { x: 218, y: 266, dx: 10, dy: 4 },
-  'Bình Dương':      { x: 186, y: 314, dx: 10, dy: -2 },
-  'Đồng Nai':        { x: 198, y: 326, dx: 10, dy: 8 },
-  'TP. Hồ Chí Minh': { x: 180, y: 332, dx: -102, dy: 4 },
-  'Cần Thơ':         { x: 164, y: 356, dx: -52, dy: 12 },
-  'An Giang':        { x: 148, y: 348, dx: -60, dy: -2 }
+// Tọa độ GPS thật [lat, lng]
+const PROVINCE_GPS = {
+  'Hà Nội':          [21.0285, 105.8542],
+  'Đà Nẵng':         [16.0544, 108.2022],
+  'Đắk Lắk':         [12.6667, 108.0378],
+  'Bình Dương':      [11.3254, 106.4770],
+  'Đồng Nai':        [10.9574, 106.8427],
+  'TP. Hồ Chí Minh': [10.8231, 106.6297],
+  'Cần Thơ':         [10.0452, 105.7469],
+  'An Giang':        [10.5216, 105.1259]
 };
 
 let allCases = [];
 let selectedProvince = null;
 let selectedStage = null;
 let activeCaseId = null;
+let vnMap = null;
+let vnMarkersLayer = null;
 let provinceChartInst = null;
 let donutChartInst = null;
 
@@ -93,17 +95,41 @@ function renderDashboard() {
 
 function switchMapView(mode) {
   const isMap = mode === 'map';
-  document.getElementById('mapViewWrap').style.display = isMap ? 'flex' : 'none';
+  document.getElementById('mapViewWrap').style.display = isMap ? 'block' : 'none';
   document.getElementById('barViewWrap').style.display = isMap ? 'none' : 'block';
   document.getElementById('btnViewMap').classList.toggle('active', isMap);
   document.getElementById('btnViewBar').classList.toggle('active', !isMap);
+  if (isMap && vnMap) {
+    setTimeout(() => vnMap.invalidateSize(), 100);
+  }
 }
 
 function renderVietnamMap() {
-  const container = document.getElementById('vnHotspots');
-  const tooltip = document.getElementById('mapTooltip');
-  const provStats = {};
+  if (!vnMap) {
+    vnMap = L.map('vnLeafletMap', {
+      center: [15.8, 108.2],
+      zoom: 5,
+      scrollWheelZoom: false
+    });
 
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 18
+    }).addTo(vnMap);
+
+    const islandLabel = (name) => L.divIcon({
+      className: '',
+      html: `<div style="white-space:nowrap;font-size:10px;font-weight:700;color:#475569;text-shadow:0 0 3px #fff;">🇻🇳 ${name}</div>`
+    });
+    L.marker([16.5, 111.6], { icon: islandLabel('Quần đảo Hoàng Sa'), interactive: false }).addTo(vnMap);
+    L.marker([9.8, 113.8], { icon: islandLabel('Quần đảo Trường Sa'), interactive: false }).addTo(vnMap);
+
+    vnMarkersLayer = L.layerGroup().addTo(vnMap);
+  }
+
+  vnMarkersLayer.clearLayers();
+
+  const provStats = {};
   allCases.forEach(c => {
     const p = c.court_province;
     if (!provStats[p]) provStats[p] = { count: 0, amount: 0, first: 0, enf: 0 };
@@ -113,40 +139,34 @@ function renderVietnamMap() {
     if (c.stage === 'ENFORCEMENT') provStats[p].enf += 1;
   });
 
-  container.innerHTML = Object.entries(provStats).map(([prov, st]) => {
-    const pt = PROVINCE_COORDS[prov] || { x: 190, y: 240, dx: 10, dy: 4 };
-    const r = Math.min(24, 9 + st.count * 4);
-    const isSel = selectedProvince === prov;
-    return `
-      <g class="hotspot-group" data-prov="${prov}">
-        <circle cx="${pt.x}" cy="${pt.y}" r="${r}" fill="${isSel ? '#1d4ed8' : '#ef4444'}" class="hotspot-pulse"/>
-        <circle cx="${pt.x}" cy="${pt.y}" r="5.5" fill="${isSel ? '#1d4ed8' : '#dc2626'}" stroke="#fff" stroke-width="1.5"/>
-        <text x="${pt.x + pt.dx}" y="${pt.y + pt.dy}" font-size="10" font-weight="700" fill="#1e293b">${prov}</text>
-      </g>
-    `;
-  }).join('');
+  Object.entries(provStats).forEach(([prov, st]) => {
+    const coords = PROVINCE_GPS[prov];
+    if (!coords) return;
 
-  container.querySelectorAll('.hotspot-group').forEach(g => {
-    const prov = g.dataset.prov;
-    const st = provStats[prov];
-    g.addEventListener('mouseenter', (e) => {
-      tooltip.style.display = 'block';
-      tooltip.innerHTML = `
-        <strong>${prov}</strong>
-        <div>${st.count} vụ (${fmtVND(st.amount)})</div>
-        <div style="color:#64748b;margin-top:3px;">• ${st.first} Sơ thẩm &nbsp; • ${st.enf} Thi hành án</div>
-      `;
+    const isSel = selectedProvince === prov;
+    const circle = L.circleMarker(coords, {
+      radius: Math.min(20, 7 + st.count * 3.5),
+      fillColor: isSel ? '#1d4ed8' : '#ef4444',
+      color: '#ffffff',
+      weight: 2,
+      opacity: 1,
+      fillOpacity: 0.78
     });
-    g.addEventListener('mousemove', (e) => {
-      const rect = document.getElementById('mapViewWrap').getBoundingClientRect();
-      tooltip.style.left = Math.min(rect.width - 180, e.clientX - rect.left + 12) + 'px';
-      tooltip.style.top = Math.max(8, e.clientY - rect.top - 20) + 'px';
-    });
-    g.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
-    g.addEventListener('click', () => {
+
+    circle.bindTooltip(`
+      <div style="font-size:12px;line-height:1.4;">
+        <strong>${prov}</strong><br/>
+        ${st.count} vụ (${fmtVND(st.amount)})<br/>
+        <span style="color:#64748b;">• ${st.first} Sơ thẩm &nbsp;• ${st.enf} THA</span>
+      </div>
+    `, { direction: 'top' });
+
+    circle.on('click', () => {
       selectedProvince = (selectedProvince === prov) ? null : prov;
       renderDashboard();
     });
+
+    circle.addTo(vnMarkersLayer);
   });
 }
 
