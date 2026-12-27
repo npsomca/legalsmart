@@ -381,4 +381,38 @@ async function loadROI(caseId) {
     : '<p class="card-sub">Chưa ghi nhận chi phí hoặc tiền thu hồi.</p>';
 }
 
-window.addEventListener('DOMContentLoaded', loadAllData);
+async function initLegalSmart() {
+  // 1. Kiểm tra phiên đăng nhập chung từ Hub
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) {
+    window.location.href = 'https://hub.financesmart-money.com';
+    return;
+  }
+
+  // 2. Kiểm tra công ty đã kích hoạt phân hệ LegalSmart chưa
+  const { data: profile } = await supabaseClient
+    .from('profiles')
+    .select('company_id')
+    .eq('id', session.user.id)
+    .single();
+
+  if (profile?.company_id) {
+    const { data: company } = await supabaseClient
+      .from('companies')
+      .select('enabled_modules')
+      .eq('id', profile.company_id)
+      .single();
+
+    if (!company?.enabled_modules?.includes('legalsmart')) {
+      alert('Công ty của bạn chưa kích hoạt phân hệ LegalSmart.');
+      window.location.href = 'https://hub.financesmart-money.com';
+      return;
+    }
+  }
+
+  // 3. Hợp lệ thì mới tải dữ liệu Dashboard
+  await loadAllData();
+}
+
+window.addEventListener('DOMContentLoaded', initLegalSmart);
+
