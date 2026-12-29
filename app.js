@@ -615,7 +615,8 @@ function renderTable() {
           ${c.missing_docs_summary ? `<div class="card-sub" style="color:#dc2626">${c.missing_docs_summary}</div>` : ''}
         </td>
         <td>${c.next_deadline || '—'}</td>
-        <td><span class="stage-badge st-${c.stage}">${c.status_label || stageLabel(c.stage)}</span></td>
+        <td><span class="stage-badge st-${c.stage}">${stageLabel(c.stage).replace(/^\d+\.\s*/, '')}</span></td>
+
       </tr>
     `;
   }).join('');
